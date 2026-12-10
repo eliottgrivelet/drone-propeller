@@ -81,14 +81,24 @@ def _deep_stall(alpha, cl, cd):
     return (1 - w) * cl + w * cl_fp, (1 - w) * cd + w * cd_fp
 
 
-def polar_neuralfoil(coords: np.ndarray, alpha_rad, re) -> tuple[np.ndarray, np.ndarray]:
+def polar_neuralfoil(coords: np.ndarray, alpha_rad, re, n_crit: float = 9.0) -> tuple[np.ndarray, np.ndarray]:
+    """n_crit sets how disturbed the incoming air is (XFoil's transition criterion): 9 is a quiet
+    wind tunnel, lower is more turbulent air, which trips the boundary layer sooner."""
     alpha = np.atleast_1d(np.asarray(alpha_rad, float))
     re = np.broadcast_to(np.clip(np.atleast_1d(np.asarray(re, float)), 1e4, 5e6), alpha.shape)
     a_nf = np.clip(alpha, -STALL_FULL, STALL_FULL)        # NeuralFoil only inside its range
-    out = nf.get_aero_from_coordinates(coords, np.degrees(a_nf), re, model_size="large")
+    out = nf.get_aero_from_coordinates(coords, np.degrees(a_nf), re, n_crit=n_crit, model_size="large")
     cl = np.asarray(out["CL"], float).reshape(alpha.shape)
     cd = np.maximum(np.asarray(out["CD"], float).reshape(alpha.shape), 1e-4)
     return _deep_stall(alpha, cl, cd)
+
+
+def neuralfoil_with(n_crit: float):
+    """polar_neuralfoil at another n_crit (for the sensitivity study only)."""
+    def polar(coords, alpha_rad, re):
+        return polar_neuralfoil(coords, alpha_rad, re, n_crit)
+    polar.__name__ = f"polar_neuralfoil_ncrit{n_crit:g}"
+    return polar
 
 
 def polar_simple(coords: np.ndarray, alpha_rad, re) -> tuple[np.ndarray, np.ndarray]:

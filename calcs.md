@@ -82,3 +82,40 @@ This form works for hover too (V = 0, where the answer is k = 1). For each secti
 | 80 | 11.630 | 112.00 | −0.03% | 0.00% |
 
 Leaving out tip loss gives 11.83 N and 111.3 W: 1.7% more thrust, 0.7% less power. Eliott chose **40 sections with tip loss** (2026-12-10): within 0.02% of the fine answer, under a tenth of a second per solve, and tip loss is a real effect.
+
+## 4. Validation against the UIUC measurements
+
+`uv run validate.py` runs the model at every RPM UIUC tested and compares. Errors are the model minus the measurement, as a percentage of the measurement, from 3,000 rpm up (the drone's range):
+
+| Propeller | Airfoil data | Thrust (CT) mean | Thrust worst | Power (CP) mean | Power worst |
+|---|---|---|---|---|---|
+| 12 × 6 | NeuralFoil | −15.8% | −29.5% | −6.5% | −8.7% |
+| 12 × 6 | textbook | −9.3% | −12.0% | −2.0% | −5.2% |
+| 14 × 7 | NeuralFoil | −12.1% | −21.7% | −6.9% | −12.0% |
+| 14 × 7 | textbook | −10.4% | −14.2% | −3.1% | −7.9% |
+| 16 × 8 | NeuralFoil | −9.9% | −13.0% | −5.5% | −12.6% |
+| 16 × 8 | textbook | −10.8% | −15.6% | −0.6% | −6.9% |
+
+![Model against UIUC, APC 14 × 7 in hover](plots/static_14x7.png)
+
+![Model against UIUC, APC 14 × 7 in the wind tunnel](plots/run_14x7.png)
+
+Plots for the other two are in [plots/](plots/).
+
+**What matches.** Power is within about 7% with NeuralFoil. In forward flight (the wind-tunnel runs) the efficiency follows the measurements within a few percent up to J ≈ 0.4 for all three propellers, and the shape of every curve is right. Peak efficiency at about 5,000 rpm:
+
+| | 12 × 6 | 14 × 7 | 16 × 8 |
+|---|---|---|---|
+| Measured (highest point tested) | 0.70 | 0.72 | 0.77 |
+| Model, NeuralFoil | 0.63 | 0.68 | 0.73 |
+
+**What doesn't.** Thrust is low by 10–16% on average, more at low RPM, so the target of "within about 10%" is met for power and for the 16 × 8, not for the thrust of the 12 × 6 and 14 × 7.
+
+**Why, as far as the data shows:**
+
+1. **The model loses too much to drag.** A propeller's hover quality is its figure of merit, the ideal power over the real power. For the 14 × 7 at 4,950 rpm, UIUC measured 0.79; the model gives 0.72. Shifting every blade angle up by 1.5° brings the thrust within 2% but overshoots the power by 7%, so the blade angle data is not the problem: the airfoil sections are making less lift for their drag than they really do.
+2. **Low Reynolds number on a spinning blade.** The thrust gap grows as the RPM falls and the Reynolds number drops below about 40,000, where NeuralFoil predicts a large laminar separation bubble (section 2). On a real rotating blade, the air in the boundary layer is flung outwards and pressed against the surface, which delays separation (rotational augmentation). The air coming into a propeller is also disturbed, which trips the boundary layer sooner. A 2D airfoil model sees neither.
+3. **Disturbed air alone doesn't explain it.** NeuralFoil's n_crit setting stands for how disturbed the incoming air is (9 = a quiet wind tunnel). Lowering it changes the 14 × 7's mean thrust error only from −12.1% (n_crit 9) to −10.2% (n_crit 7), −10.7% (5) and −12.3% (3). The model keeps n_crit 9, the standard value. Picking whichever value matched best would be fitting the data, which this study doesn't do.
+4. **The textbook line does about as well on thrust, for the wrong reason.** It ignores the Reynolds number, so it doesn't lose lift at low RPM. But it predicts a zero-thrust speed about 10% too high and a peak efficiency the measurements don't reach. The NeuralFoil model gets the trends right and stays the main model.
+
+**What this means for choosing a propeller.** The error has the same sign and about the same size on all three propellers, so ranking propellers with the model is fair: they are all judged the same way. In absolute terms the model is cautious: it needs more RPM, and so more power, to make a given thrust. Hover times in section 6 will be on the short side, and their likely size of error is stated there.
