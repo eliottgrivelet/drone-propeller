@@ -17,3 +17,34 @@ Each section is one step of the study. `uv run calcs.py` reruns every number in 
 **Decision 1: which propellers to test the model on.** Eliott picked the **12 × 6, 14 × 7 and 16 × 8** (2026-12-10). They span 12 to 16 inches around the drone's 14 inches, and all have a pitch half their diameter, close to multirotor propellers. Since the pitch ratio is the same, any trend in the model's error points to size (and the Reynolds number that comes with it), not pitch.
 
 Sources are listed in [data/SOURCES.md](data/SOURCES.md).
+
+## 2. Lift and drag of each blade section
+
+Each blade section is a small wing. To know its force, the model needs the section's **lift coefficient** cl and **drag coefficient** cd at whatever angle the air meets it (the angle of attack, α). Both also depend on the **Reynolds number**, Re = ρWc/μ, the ratio of the air's momentum to its stickiness at that section (W is the air speed the section sees, c its chord). On a 14-inch propeller at hover speeds, Re runs from about 30,000 near the hub to about 150,000 near the tip. That is low: full-size aircraft wings work at millions, and small wings at low Re behave quite differently.
+
+**The section's shape.** Each station's airfoil is built from APC's description: the E63 and APC12 (NACA 4412) shapes blended in the proportion the file gives for that radius, then thickened or thinned to the station's thickness ratio, keeping the camber line.
+
+**Two ways to get cl and cd:**
+
+| | Textbook line | NeuralFoil |
+|---|---|---|
+| Lift | cl = 2π(α − α₀), α₀ = −4° for a NACA 4412, capped at 1.2 | trained on tens of millions of XFoil runs, so it follows the real shape and Reynolds number |
+| Drag | cd = 0.012 + 0.02·cl² | from the same model |
+| Reynolds number | ignored | included |
+
+Past ±20° both are blended into flat-plate values (cl = sin 2α, cd = 2 sin²α + 0.02), fully flat plate by ±30°. NeuralFoil is trained on attached and mildly stalled flow, and a deeply stalled section behaves much like a flat plate. Only the sections near the hub get there, and only at low RPM.
+
+![Lift and drag of the outer section](plots/airfoil.png)
+
+NeuralFoil on the outer section (APC12, 10% thick):
+
+| | Re 50,000 | Re 150,000 |
+|---|---|---|
+| cl at α = 4° | 0.61 | 0.90 |
+| cd at α = 4° | 0.045 | 0.014 |
+| Best lift/drag | 33 at 9.5° | 73 at 7.5° |
+| Max cl | 1.34 at 11.8° | 1.40 at 13.5° |
+
+At Re 50,000 the drag is about three times higher. That is the laminar separation bubble: at low Reynolds number the smooth (laminar) boundary layer peels off the upper surface before turning turbulent and reattaching, and the bubble it leaves costs drag and lift. The textbook line can't show this, which is why it is expected to overpredict thrust and underpredict power near the hub and at low RPM. Section 4 measures how much.
+
+**Speed.** NeuralFoil is fast, but the solver asks for cl and cd thousands of times per answer. So each section's values are worked out once on a grid (−30° to 30° every 1°, Re from 10,000 to 600,000 on nine log-spaced steps) and interpolated. A test checks the grid against a direct NeuralFoil call: within 0.03 in cl and 8% in cd.
