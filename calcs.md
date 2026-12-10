@@ -119,3 +119,31 @@ Plots for the other two are in [plots/](plots/).
 4. **The textbook line does about as well on thrust, for the wrong reason.** It ignores the Reynolds number, so it doesn't lose lift at low RPM. But it predicts a zero-thrust speed about 10% too high and a peak efficiency the measurements don't reach. The NeuralFoil model gets the trends right and stays the main model.
 
 **What this means for choosing a propeller.** The error has the same sign and about the same size on all three propellers, so ranking propellers with the model is fair: they are all judged the same way. In absolute terms the model is cautious: it needs more RPM, and so more power, to make a given thrust. Hover times in section 6 will be on the short side, and their likely size of error is stated there.
+
+## 5. Motor and battery
+
+**The motor.** A brushless motor at steady speed comes down to three equations. Its back-EMF (the voltage it generates by spinning) is rpm / KV. The current is the voltage left over, divided by the winding resistance: I = (V − rpm/KV) / R. Its torque is Kt·(I − I₀), where Kt = 60 / (2π·KV) and I₀ is the current it draws spinning with nothing on it. For the MN3508 KV580, T-Motor gives R = 110 mΩ, I₀ = 0.4 A, and limits of 18 A and 400 W for 180 seconds. Motor and propeller settle at the RPM where the motor's torque equals the propeller's.
+
+**The speed controller.** It lowers the motor's voltage by switching the battery on and off very fast, and passes power through: at half voltage the battery supplies about half the motor's current. Hover time depends on the battery current, so the model works it out as electrical power ÷ battery voltage.
+
+**Checked against T-Motor's own measurements** (MN3508 KV580 on 4S, T-Motor 14 × 4.8 carbon propeller):
+
+- At 50% throttle T-Motor measured 3,800 rpm on 3.7 A from the battery. At 7.4 V the motor carries 7.4 A, and the motor equations give 580 × (7.4 − 7.4 × 0.110) = **3,820 rpm**. That agrees within 1%.
+- At 100% throttle it measured 6,100 rpm on 15.2 A. The equations would give 7,600 rpm at the full 14.8 V. Working backwards, the motor only saw 6,100/580 + 15.2 × 0.110 = **12.2 V**. The other 2.6 V was lost in the speed controller, wiring and supply. The model takes full throttle as 12.2 V (82% of the battery). That number describes the drive and comes from T-Motor's measurement of this motor; no propeller result is fitted to it.
+
+**The battery.** 4S lithium-polymer, 3.7 V per cell (14.8 V). Mass from a typical pack's 150 Wh/kg: 0.49 kg for 5,000 mAh. Hover time uses 80% of the capacity, the usual limit to protect the cells: time = 0.8 × capacity ÷ total current. Project B's 3.0 kg drone includes a 5,000 mAh pack, so the drone without its battery is 2.51 kg, and a different pack changes the weight by its own mass.
+
+**Hover time against battery size** (APC 14 × 5.5 MR):
+
+| Pack (mAh) | Pack (kg) | Drone (kg) | Hover rpm | Battery current, total (A) | g/W | Hover time (min) | Thrust-to-weight |
+|---|---|---|---|---|---|---|---|
+| 4,000 | 0.39 | 2.90 | 3,927 | 17.3 | 11.4 | 11.1 | 2.40 |
+| 5,000 | 0.49 | 3.00 | 3,987 | 18.1 | 11.2 | 13.3 | 2.32 |
+| 6,000 | 0.59 | 3.10 | 4,046 | 18.9 | 11.1 | 15.2 | 2.25 |
+| 8,000 | 0.79 | 3.30 | 4,162 | 20.7 | 10.8 | 18.6 | 2.11 |
+| 10,000 | 0.99 | 3.49 | 4,274 | 22.4 | 10.5 | 21.4 | 2.00 |
+| 12,000 | 1.18 | 3.69 | 4,384 | 24.3 | 10.3 | 23.8 | 1.89 |
+
+Each extra 1,000 mAh buys less time than the one before, because the drone has to lift it. Above 10,000 mAh the thrust-to-weight falls below 2.
+
+**Decision 3: battery.** Eliott chose **8,000 mAh** (2026-12-10): 18.6 minutes, most of the gain from a bigger pack, and a thrust-to-weight of 2.11, still clear of 2. The drone is then 3.30 kg. That is 10% over the 3.0 kg project B's mount was sized for. Its landing load becomes 3.30 × 4 × 9.81 / 4 = 32.4 N instead of 29.4 N, which section 6 checks.
