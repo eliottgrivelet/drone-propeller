@@ -147,3 +147,42 @@ Plots for the other two are in [plots/](plots/).
 Each extra 1,000 mAh buys less time than the one before, because the drone has to lift it. Above 10,000 mAh the thrust-to-weight falls below 2.
 
 **Decision 3: battery.** Eliott chose **8,000 mAh** (2026-12-10): 18.6 minutes, most of the gain from a bigger pack, and a thrust-to-weight of 2.11, still clear of 2. The drone is then 3.30 kg. That is 10% over the 3.0 kg project B's mount was sized for. Its landing load becomes 3.30 × 4 × 9.81 / 4 = 32.4 N instead of 29.4 N, which section 6 checks.
+
+## 6. Choosing the propeller
+
+`uv run choose.py` runs every APC multirotor (MR) propeller from 12 to 16 inches on the MN3508 with the 8,000 mAh pack (3.30 kg drone, 0.824 kgf per motor to hover). The design's range is 13 to 15 inches; 12 and 16 are there to show the trend. Two rules: the motor must stay within its 18 A / 400 W rating, and the thrust-to-weight must be at least 2 (enough spare thrust to climb, fight wind and stay controllable).
+
+| Propeller | Hover rpm | g/W in hover | Hover time (min) | Full throttle: thrust (kgf), current (A) | Throttle cap for 18 A | Thrust-to-weight at the cap |
+|---|---|---|---|---|---|---|
+| 12 × 4.5 | 5,621 | 9.6 | 16.6 | 1.09, 10.5 | none needed | 1.33 |
+| 12 × 5.5 | 5,149 | 9.7 | 16.7 | 1.25, 12.7 | none needed | 1.52 |
+| 13 × 4.5 | 5,146 | 10.1 | 17.4 | 1.28, 12.4 | none needed | 1.55 |
+| 13 × 5.5 | 4,711 | 10.2 | 17.6 | 1.45, 14.9 | none needed | 1.76 |
+| **14 × 5.5** | **4,162** | **10.8** | **18.6** | **1.74, 18.5** | **98%** | **2.04** |
+| 15 × 5.5 | 3,723 | 11.2 | 19.3 | 2.03, 22.5 | 88% | 1.94 |
+| 16 × 5.5 | 3,387 | 11.6 | 20.1 | 2.28, 25.9 | 80% | 1.87 |
+
+![Hover time against thrust-to-weight](plots/candidates.png)
+
+A bigger propeller moves more air more slowly, which costs less power for the same thrust, so hover time rises with diameter. But the bigger the propeller, the more current the motor needs at full throttle. Past 14 inches the motor hits its 18 A rating before the propeller can make twice the drone's weight. The 13-inch propellers stay within the current limit but can't reach twice the weight at all.
+
+**Decision 4: propeller.** Eliott chose the **APC 14 × 5.5 MR with the throttle capped at 98%** in the flight controller (2026-12-10). At the cap the motor draws 17.9 A, each propeller makes 1.68 kgf, and the thrust-to-weight is 2.04, with 18.6 minutes of hover. Without the cap it would draw 18.5 A at full throttle, 3% over the 180-second rating. That would probably be fine in the short bursts full throttle is used for, but the cap costs almost nothing.
+
+**Mount check (project B).** The mount was analysed for 35.3 N of thrust (1.8 kgf × 2) and a 29.4 N landing (3.0 kg at 4 g on four arms). The analysis is linear, so stress is proportional to load and the safety factor scales the other way:
+
+- Thrust: 1.68 kgf × 9.81 × 2 = 32.9 N, so the safety factor is 10.3 × 35.3 / 32.9 = **11.0** (was 10.3).
+- Landing: 3.30 × 9.81 × 4 / 4 = 32.3 N, so the safety factor is 12.9 × 29.4 / 32.3 = **11.7** (was 12.9).
+
+The mount needs no changes.
+
+**Cross-check against T-Motor's test (rough).** T-Motor measured this motor with its own 14 × 4.8 carbon propeller. APC makes no 14 × 4.8, so the nearest is the 14 × 4.7 SF ("slow flyer"), run at T-Motor's measured speeds:
+
+| rpm | T-Motor measured (g) | Model, APC 14 × 4.7 SF (g) |
+|---|---|---|
+| 3,800 | 600 | 768 (+28%) |
+| 4,900 | 1,150 | 1,326 (+15%) |
+| 6,100 | 1,520 | 2,115 (+39%) |
+
+The model makes more thrust here, the opposite of its error against UIUC. That isn't a contradiction: the two propellers are different shapes. The APC slow-flyer blade is much wider than a carbon multirotor blade, and blade width (chord) sets thrust at a given RPM almost in proportion. Without T-Motor's blade geometry this can't be a validation. It only shows the numbers are in the right range, and it's why the choice relies on the UIUC validation and APC's measured geometry instead.
+
+**How far to trust these numbers.** Against UIUC the model's thrust was 10–16% low at a given RPM. That makes the hover RPM, current and hover time pessimistic, and the top thrust low. The real 18.6 minutes is probably closer to 20, and the thrust-to-weight a little over 2.04. All the propellers carry the same bias, so their order doesn't change. `uv run calcs.py` reruns every number in sections 4–6 and stops if one has changed.
