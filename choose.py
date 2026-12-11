@@ -74,14 +74,18 @@ def main() -> list[dict]:
               f"{r['top_kgf']:7.2f} {r['tw']:5.2f} {r['full_a']:6.1f} {r['full_w']:6.0f} {r['cap']:8.0%} "
               f"{r['tw_capped']:7.2f}  {verdict}")
 
-    fig, ax = plt.subplots(figsize=(7, 4.5))
+    fig, ax = plt.subplots(figsize=(8, 4.5))          # 16:9, the portfolio card's shape
     for r in rows:
-        colour = "C0" if r["prop"] == CHOSEN else "0.55"
+        chosen = r["prop"] == CHOSEN
+        colour = "C0" if chosen else "0.55"
         marker = "o" if r["in_range"] else "s"
-        ax.scatter(r["tw_capped"], r["hover_min"], color=colour, marker=marker, s=60 if r["prop"] == CHOSEN else 45)
-        label = r["prop"] + (" (chosen)" if r["prop"] == CHOSEN else "")
-        ax.annotate(label, (r["tw_capped"], r["hover_min"]), textcoords="offset points", xytext=(6, 4),
-                    fontsize=8, color=colour)
+        ax.scatter(r["tw_capped"], r["hover_min"], color=colour, marker=marker, s=60 if chosen else 45)
+        label = r["prop"] + (" (chosen)" if chosen else "")
+        ax.annotate(label, (r["tw_capped"], r["hover_min"]), textcoords="offset points",
+                    xytext=(8, 4) if chosen else (6, 4),
+                    fontsize=9 if chosen else 8, color=colour)
+    ax.margins(y=0.08)
+    ax.set_xlim(right=max(r["tw_capped"] for r in rows) + 0.2)    # room for the labels
     ax.axvline(2.0, color="C3", lw=1, ls="--")
     ax.text(2.0, ax.get_ylim()[0], " thrust-to-weight 2", color="C3", fontsize=8, va="bottom")
     ax.set(xlabel="Thrust-to-weight, throttle capped at the motor's 18 A", ylabel="Hover time (min)",
