@@ -4,6 +4,8 @@
 
 Choosing a propeller for a 3.3 kg quadcopter, using a model of how a propeller makes thrust that I checked against wind-tunnel measurements first.
 
+There's a shorter write-up with the main figures on my portfolio: https://portfolio.eliott-grivelet.workers.dev/projects/drone-propeller/
+
 The drone is the one my [motor mount project](https://github.com/eliottgrivelet/drone-motor-mount) was designed for: four T-Motor MN3508 KV580 motors on a 4-cell battery. I needed a propeller big enough to hover efficiently for a long time, but small enough that the motor doesn't overheat and the drone still has spare thrust. The answer is the APC 14 × 5.5 MR with an 8,000 mAh battery and the throttle capped at 98%. That gives about 18.6 minutes of hover and a thrust-to-weight ratio of 2.04, and the mount keeps a safety factor of 11.
 
 The calculations are in [calcs.md](calcs.md), and [calcs.py](calcs.py) reruns the model and rechecks every number.
